@@ -1,0 +1,36 @@
+# Runs the daily ticket export at 06:00 UTC (adjust for your timezone —
+# AKS CronJobs run in UTC unless you set spec.timeZone on K8s 1.27+).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ticket-daily-export
+  namespace: ticket-portal
+spec:
+  schedule: "0 6 * * *"
+  timeZone: "Asia/Kolkata"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 5
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: ticket-export
+              image: <your-acr-name>.azurecr.io/ticket-portal-backend:latest
+              command: ["node", "src/jobs/exportTickets.js"]
+              envFrom:
+                - secretRef:
+                    name: ticket-portal-secrets
+              resources:
+                requests: { cpu: "100m", memory: "128Mi" }
+                limits: { cpu: "500m", memory: "512Mi" }
+          volumes:
+            - name: kv-secrets
+              csi:
+                driver: secrets-store.csi.k8s.io
+                readOnly: true
+                volumeAttributes:
+                  secretProviderClass: ticket-portal-kv

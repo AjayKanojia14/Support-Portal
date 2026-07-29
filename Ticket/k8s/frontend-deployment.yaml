@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ticket-frontend
+  namespace: ticket-portal
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ticket-frontend
+  template:
+    metadata:
+      labels:
+        app: ticket-frontend
+    spec:
+      containers:
+        - name: ticket-frontend
+          image: <your-acr-name>.azurecr.io/ticket-portal-frontend:latest
+          ports:
+            - containerPort: 80
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "200m", memory: "128Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ticket-frontend
+  namespace: ticket-portal
+spec:
+  selector:
+    app: ticket-frontend
+  ports:
+    - port: 80
+      targetPort: 80

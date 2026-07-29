@@ -1,0 +1,31 @@
+# Requires the NGINX ingress controller (or swap annotations for AGIC) and
+# cert-manager for automatic TLS via Let's Encrypt.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ticket-portal-ingress
+  namespace: ticket-portal
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["tickets.yourdomain.com"]
+      secretName: ticket-portal-tls
+  rules:
+    - host: tickets.yourdomain.com
+      http:
+        paths:
+          - path: /api(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: ticket-backend
+                port: { number: 80 }
+          - path: /()(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: ticket-frontend
+                port: { number: 80 }
